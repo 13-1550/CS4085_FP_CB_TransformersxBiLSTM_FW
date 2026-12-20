@@ -115,7 +115,7 @@ CS4085_FP_CB_TransformersxBiLSTM_FW/
 │   └── CyberBullying_detection_CS4085 (6).ipynb
 │
 ├── src/
-│   └── [Python source files]
+│   └── 
 │
 ├── results/
 │   ├── hatexplain_full_ensemble_comparison.csv
@@ -124,11 +124,11 @@ CS4085_FP_CB_TransformersxBiLSTM_FW/
 |   └── hx_full_ensemble_probs.npy
 │
 ├── figures/
-│   ├── confusion_matrices/
-│   └── performance_comparison/
+│   ├── 
+│   └── 
 │
 └── configs/
-    └── [Model configuration files]
+    └── 
 ```
 
 The M0 and M1 implementations are maintained separately and can be accessed through the repository link in Section 3.
