@@ -111,8 +111,8 @@ CS4085_FP_CB_TransformersxBiLSTM_FW/
 ├── README.md
 ├── requirements.txt
 │
-├── notebooks/
-│   └── M2_Final_Model.ipynb
+├── Notebook/
+│   └── CyberBullying_detection_CS4085 (6).ipynb
 │
 ├── src/
 │   └── [Python source files]
