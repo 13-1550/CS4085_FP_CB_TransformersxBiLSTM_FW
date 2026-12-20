@@ -1,8 +1,0 @@
-## Project Implementations
-
-- **M0 and M1:** [View baseline implementations](https://github.com/13-1550/projNLP)
-- **M2:**[View baseline implementations](https://github.com/13-1550/Cyber-bullying-detection-bigData)
-
-
-
-
