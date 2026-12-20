@@ -143,8 +143,8 @@ The M0 and M1 implementations are maintained separately and can be accessed thro
 ### Clone the Repository
 
 ```bash
-git clone YOUR_M2_REPOSITORY_URL
-cd M2-Cyberbullying-Detection
+git clone [YOUR_M2_REPOSITORY_URL](https://github.com/13-1550/CS4085_FP_CB_TransformersxBiLSTM_FW
+cd CS4085_FP_CB_TransformersxBiLSTM_FW
 ```
 
 ### Create a Virtual Environment
