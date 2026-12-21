@@ -1,303 +1,192 @@
 # Multi-Label Harmful Language Detection Using Transformers and BiLSTM
-
+ 
 ## 1. Project Overview
-
-This project investigates the detection and classification of harmful language in social media text using deep learning and transformer-based architectures.
-
-The system uses a multi-label classification approach to identify three categories of harmful language in individual posts. It evaluates pretrained transformer models, a recurrent neural network baseline, and a hybrid ensemble combining transformer and BiLSTM predictions.
-
-The primary objective is to compare these architectures and investigate whether combining contextual representations from transformers with sequential linguistic features from a BiLSTM improves classification performance.
-
+ 
+This project detects harmful language in social media posts with deep learning. It is a multi-label task on the Gab Hate Corpus (GHC): a post can be Human Degradation (HD), Calls to Violence (CV) and/or Vulgar/Offensive (VO) at the same time.
+ 
+We compare a single fine-tuned transformer, a safety-oriented pretrained transformer, and a hybrid ensemble that averages three transformer families and blends the result with a FastText BiLSTM.
+ 
 **Institution:** Effat University, College of Engineering  
 **Course:** CS4085 – Deep Learning  
-**Supervisor:** Dr. Naila Marir
-
+**Supervisor:** Dr. Naila Marir  
+**Authors:** Howaina Kamal Ahmed, Hamzah Majed Hamzah
+ 
 ## 2. Research Objectives
-
-The project focuses on the following objectives:
-
-- Evaluate transformer-based models for multi-label harmful-language classification.
-- Compare RoBERTa and HateBERT performance.
-- Investigate the contribution of ensemble learning through probability averaging.
-- Implement a BiLSTM baseline using pretrained FastText embeddings.
-- Evaluate a hybrid architecture combining transformer and BiLSTM predictions.
-- Examine the effect of class imbalance on minority-label detection.
-- Assess model performance using per-label metrics and exact-match accuracy.
-
-## 3. Models and Experiments
-
-The project includes three implementation stages.
-
-| Experiment | Description | Repository |
+ 
+- Evaluate transformer models for multi-label harmful-language classification.
+- Compare RoBERTa, HateBERT and Twitter-RoBERTa-hate.
+- Measure what ensembling (probability averaging over seeds and model families) adds.
+- Implement a BiLSTM using pretrained FastText embeddings and test whether blending it with the transformers helps.
+- Examine how class imbalance affects the rare labels, especially CV.
+- Report per-label F1, macro F1 (primary metric) and exact-match accuracy, with bootstrap confidence intervals.
+ 
+## 3. Models (M0, M1, M2)
+ 
+| Model | Description | Details |
 |---|---|---|
-| M0 | Initial baseline implementation | [M0/M1 Repository](https://github.com/13-1550/projNLP) |
-| M1 | Intermediate implementation | [M0/M1 Repository](https://github.com/13-1550/Cyber-bullying-detection-bigData) |
-| M2 | Final transformer and BiLSTM implementation | Current repository |
-
-### Models evaluated in M2
-
-**1. BiLSTM + FastText**
-
-A bidirectional LSTM model using pretrained 300-dimensional FastText embeddings. It was evaluated on Human Degradation (HD) and Vulgar/Offensive Language (VO).
-
-**2. RoBERTa Ensemble**
-
-An ensemble of three independently trained RoBERTa models. Predictions were averaged across random seeds.
-
-**3. HateBERT Ensemble**
-
-An ensemble of five independently trained HateBERT models. Predictions were averaged to improve prediction stability.
-
-**4. RoBERTa + HateBERT**
-
-A soft-voting ensemble combining the averaged predictions of RoBERTa and HateBERT using equal weights.
-
-**5. Final Hybrid Ensemble**
-
-Combines transformer and BiLSTM predictions for HD and VO. Calls to Violence (CV) predictions are obtained exclusively from the transformer ensemble.
-
+| **M0 – Baseline** | RoBERTa-base | 3 seeds, probabilities averaged |
+| **M1 – Reference** | Twitter-RoBERTa-hate (`cardiffnlp/twitter-roberta-base-hate-latest`) | 3 seeds, 2-way head replaced by a 3-way head |
+| **M2 – Ours (final hybrid)** | Mean of RoBERTa (×3), HateBERT (×5) and Twitter-RoBERTa-hate (×3), blended with a FastText BiLSTM (×5 runs) for HD and VO | blend weight w = 0.75 on the transformers; CV uses transformers only |
+ 
+Other configurations evaluated: HateBERT ×5 alone, every pair of the three transformer families, all three transformers without the BiLSTM, and the BiLSTM alone (HD and VO only).
+ 
+Earlier project stages (not part of the final results) are kept in separate repositories:
+[earlier stage 1](https://github.com/13-1550/projNLP), [earlier stage 2](https://github.com/13-1550/Cyber-bullying-detection-bigData).
+ 
 ## 4. Dataset
-
-### Gab Hate Corpus (GHC)
-
-The project uses the Gab Hate Corpus as its primary dataset.
-
-- **Dataset:** [Gab Hate Corpus (GHC)](https://osf.io/edua3/)
-- **Total cleaned samples:** 21,952
-- **Task:** Multi-label classification
-- **Number of labels:** 3
-
-### Classification Labels
-
-| Label | Description | Positive Samples | Percentage |
+ 
+**Gab Hate Corpus (GHC):** <https://osf.io/edua3/> (not included in this repository; download it yourself).
+ 
+- Cleaned samples: **21,952** (from 22,036 raw posts)
+- Task: multi-label classification, 3 labels
+ 
+| Label | Description | Positive samples | Percentage |
 |---|---|---:|---:|
 | HD | Human Degradation | 1,854 | 8.45% |
 | CV | Calls to Violence | 131 | 0.60% |
 | VO | Vulgar/Offensive Language | 1,376 | 6.27% |
-
-Each post can be assigned multiple labels independently.
-
-### Data Splitting
-
-The dataset was divided using iterative multi-label stratification.
-
-| Partition | Samples | Percentage |
-|---|---:|---:|
-| Training | 17,560 | 80% |
-| Validation | 2,196 | 10% |
-| Testing | 2,196 | 10% |
-| **Total** | **21,952** | **100%** |
-
-A fixed random state of 42 was used to support reproducibility.
-
+ 
+### Data splitting
+ 
+Iterative multi-label stratification, random state 42.
+ 
+| Partition | Samples | HD / CV / VO positives |
+|---|---:|---|
+| Training | 17,560 | – |
+| Validation | 2,196 | – |
+| Testing | 2,196 | 185 / 13 / 138 |
+ 
 ### Preprocessing
-
-The preprocessing pipeline included:
-
-- Removing missing and empty text entries.
-- Normalizing whitespace and trimming trailing spaces.
-- Identifying duplicate posts.
-- Removing records with conflicting labels.
-- Retaining one occurrence of each remaining exact duplicate.
-- Converting target labels into numerical binary values.
-
-HateXplain was used as a supplementary external evaluation resource rather than being merged with GHC, because its annotation categories do not directly correspond to the three GHC labels.
-
+ 
+- Remove missing and empty texts; normalize whitespace.
+- Remove posts whose duplicates carry conflicting labels; keep one copy of each remaining exact duplicate.
+- Convert labels to binary vectors in the order (HD, CV, VO).
+ 
+**HateXplain** is used only as a supplementary, exploratory external evaluation. Its categories (hate / offensive / normal) do not match the GHC labels, so it is not merged with GHC.
+ 
 ## 5. Repository Structure
-
+ 
 ```text
 CS4085_FP_CB_TransformersxBiLSTM_FW/
-│
 ├── README.md
 ├── requirements.txt
-│
-├── Notebook/
-│   └── CyberBullying_detection_CS4085 (6).ipynb
-│
-├── src/
-│   └── 
-│
-├── results/
-│   ├── hatexplain_full_ensemble_comparison.csv
-│   ├── hatexplain_full_ensemble_results.csv
-|   ├── hx_full_ensemble_predictions.npy
-|   └── hx_full_ensemble_probs.npy
-│
-├── figures/
-│   ├── 
-│   └── 
-│
-└── configs/
-    └── 
+├── Notebook/    final notebook (M0, M1, M2, evaluation)
+├── src/         code for M0, M1 and M2
+├── config/      config.yaml with all settings used
+├── results/     result tables (CSV) and small prediction files
+└── figures/     figures used in the report and poster
 ```
-
-The M0 and M1 implementations are maintained separately and can be accessed through the repository link in Section 3.
-
-## 6. Installation and Requirements
-
-### Prerequisites
-
-- Python 3.10 or a compatible version.
-- Git.
-- pip.
-- A compatible environment for running the selected deep learning frameworks.
-
-### Clone the Repository
-
+ 
+No datasets and no model weights (`.pt`, `.keras`, about 418 MB each) are stored here.
+ 
+## 6. Installation
+ 
+Python 3.10+ and a GPU are recommended (experiments were run on a Google Colab T4).
+ 
 ```bash
-git clone [YOUR_M2_REPOSITORY_URL](https://github.com/13-1550/CS4085_FP_CB_TransformersxBiLSTM_FW
+git clone https://github.com/13-1550/CS4085_FP_CB_TransformersxBiLSTM_FW
 cd CS4085_FP_CB_TransformersxBiLSTM_FW
-```
-
-### Create a Virtual Environment
-
-Windows:
-
-```bash
 python -m venv venv
-venv\Scripts\activate
-```
-
-macOS/Linux:
-
-```bash
-python -m venv venv
-source venv/bin/activate
-```
-
-### Install Dependencies
-
-```bash
+# Windows: venv\Scripts\activate      macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
 ```
-
+ 
 ## 7. Running the Project
-
-1. Clone the repository.
-2. Install the required dependencies.
-3. Download the Gab Hate Corpus from the dataset source.
-4. Place the dataset in the location expected by the notebook or update the dataset path in the configuration.
-5. Open the M2 notebook in Jupyter Notebook, JupyterLab, or Google Colab.
-6. Follow the notebook cells in their intended execution order.
-7. Review the generated evaluation metrics and figures.
-
-**Main implementation:** `notebooks/M2_Final_Model.ipynb`
-
-The exact notebook filename and dataset path should be updated to match the files in this repository.
-
-Pretrained transformer checkpoints are loaded using their respective model identifiers:
-
-- RoBERTa: `roberta-base`
-- HateBERT: `GroNLP/hateBERT`
-
-## 8. Results and Evaluation
-
-Models were evaluated using per-label precision, recall, and F1-score, together with exact-match accuracy.
-
-### Model Comparison
-
-| Model | CV F1 | HD F1 | VO F1 | Exact-Match Accuracy |
-|---|---:|---:|---:|---:|
-| BiLSTM + FastText* | — | 0.474 | 0.532 | 0.847 |
-| RoBERTa (3 seeds) | 0.217 | 0.547 | 0.574 | 0.851 |
-| HateBERT (5 seeds) | 0.214 | 0.584 | 0.580 | 0.870 |
-| RoBERTa + HateBERT | 0.250 | 0.567 | 0.592 | 0.870 |
-| Final Hybrid Ensemble | **0.250** | 0.571 | **0.593** | **0.881** |
-
-*The BiLSTM baseline was evaluated on HD and VO only. Its exact-match accuracy is therefore not directly comparable to the three-label models.*
-
-### Key Findings
-
-- The final hybrid ensemble achieved the highest reported exact-match accuracy of 0.881.
-- The final hybrid ensemble achieved the highest F1-score for CV and VO among the evaluated configurations.
-- HateBERT achieved the highest HD F1-score of 0.584 in the model comparison.
-- Combining transformer predictions with BiLSTM predictions improved some metrics but did not consistently improve every label.
-- CV remained the most challenging category because of its severe class imbalance.
-
-### External Evaluation
-
-The system was additionally evaluated using HateXplain and 12 manually constructed synthetic examples.
-
-The HateXplain evaluation was exploratory because its annotation categories differ from GHC. It was therefore used to examine prediction patterns rather than calculate directly comparable classification metrics.
-
-The external evaluation did not establish a consistent improvement from adding the BiLSTM component.
-
+ 
+1. Download GHC and place it where the notebook expects it (or edit the path variable at the top of the notebook).
+2. Download the FastText English vectors `wiki.en.bin` from <https://fasttext.cc/docs/en/pretrained-vectors.html> (needed only for the BiLSTM).
+3. Open the notebook in `Notebook/` in Google Colab or Jupyter and run the cells in order: data preparation, then BiLSTM, RoBERTa, HateBERT and Twitter-RoBERTa-hate, then ensemble selection and evaluation, then the HateXplain and synthetic-post checks.
+4. Settings used for the reported results are in `config/config.yaml`.
+ 
+Training the full set (11 transformer runs and 5 BiLSTM runs) takes several hours on a T4. Colab restarts wipe `/content`, so save checkpoints to Drive.
+ 
+Pretrained models are loaded by identifier: `roberta-base`, `GroNLP/hateBERT`, `cardiffnlp/twitter-roberta-base-hate-latest`.
+ 
+## 8. Results
+ 
+Test set (2,196 posts). Thresholds are chosen per label on the validation set only. Macro F1 is the primary metric.
+ 
+| Model | HD F1 | CV F1 | VO F1 | Macro F1 | Exact match |
+|---|---:|---:|---:|---:|---:|
+| Always "not harmful" (baseline) | 0 | 0 | 0 | 0 | 0.8802 |
+| BiLSTM + FastText* | 0.50 | – | 0.57 | – | 0.872* |
+| M0: RoBERTa ×3 | 0.570 | 0.217 | 0.568 | 0.452 | 0.862 |
+| HateBERT ×5 | 0.575 | 0.250 | 0.577 | 0.467 | 0.870 |
+| M1: Twitter-RoBERTa-hate ×3 | 0.599 | 0.200 | 0.617 | 0.472 | 0.882 |
+| RoBERTa + HateBERT | 0.588 | 0.240 | 0.578 | 0.469 | 0.864 |
+| RoBERTa + Twitter-RoBERTa-hate | 0.601 | 0.235 | 0.564 | 0.467 | 0.872 |
+| HateBERT + Twitter-RoBERTa-hate | 0.569 | 0.240 | 0.595 | 0.468 | 0.854 |
+| Three transformers | 0.578 | 0.214 | 0.580 | 0.458 | 0.858 |
+| **M2: Final hybrid (three transformers + BiLSTM)** | 0.600 | 0.214 | 0.610 | **0.475** | 0.873 |
+ 
+\*The BiLSTM predicts HD and VO only, so its exact match is compared with 0.883, the always-"not harmful" value on those two labels.
+ 
+### Key findings
+ 
+- The final hybrid has the highest macro F1 (0.475), but Twitter-RoBERTa-hate alone reaches 0.472 and the pairwise combinations 0.467–0.469. These differences lie within the bootstrap 95% confidence intervals, so we do not claim a significant improvement.
+- Removing the BiLSTM from the hybrid lowers macro F1 from 0.475 to 0.458.
+- Exact-match accuracy (0.873) is below the always-"not harmful" baseline (0.8802), because harmful posts are rare. Macro F1 is therefore the metric to read.
+- CV is unreliable: the test set has only 13 positive posts.
+- HD and VO reach F1 of about 0.60.
+ 
+### External evaluation (exploratory)
+ 
+The system was also run on the HateXplain test split (1,924 posts) and on 12 synthetic posts generated with ChatGPT. HateXplain's categories differ from GHC, so we report the share of posts flagged per HateXplain class instead of accuracy. Note that the Twitter-RoBERTa-hate checkpoint was previously fine-tuned on a mixture of datasets that includes HateXplain, so this evaluation is not independent for that model. See `results/` for the tables.
+ 
 ## 9. Reproducibility
-
-The following experimental settings were used:
-
+ 
 | Parameter | Configuration |
 |---|---|
-| Dataset | Gab Hate Corpus |
-| Random state | 42 |
-| Data split | 80% / 10% / 10% |
-| Classification | Multi-label |
-| Transformer maximum sequence length | 96 tokens |
-| BiLSTM vocabulary size | 35,500 |
-| BiLSTM maximum sequence length | 72 tokens |
-| FastText embedding dimension | 300 |
+| Dataset | Gab Hate Corpus, 21,952 cleaned posts |
+| Random state (split, bootstrap) | 42 |
+| Split | 17,560 / 2,196 / 2,196 |
 | Transformer batch size | 32 |
-| Transformer learning rate | 2 × 10⁻⁵ |
-| Transformer epochs | 3 |
-| BiLSTM learning rate | 0.0005 |
-
-### Ensemble Configuration
-
-- RoBERTa predictions were averaged across three random-seed runs.
-- HateBERT predictions were averaged across five random-seed runs.
-- RoBERTa and HateBERT predictions were combined using equal-weight probability averaging.
-- The final hybrid configuration combined transformer and BiLSTM predictions for HD and VO.
-- CV predictions were obtained from the transformer ensemble only.
-- Classification thresholds and ensemble weights were selected using validation data.
-
-The held-out test partition was reserved for final evaluation and was not used for threshold optimization.
-
+| RoBERTa and Twitter-RoBERTa-hate | lr 2e-5, 5 epochs, max length 96 |
+| HateBERT | lr 1e-5, 4 epochs, max length 128 |
+| Transformer optimizer | AdamW (weight decay 0.01, 10% warm-up, gradient clipping 1.0, fp16) |
+| Loss | weighted binary cross-entropy, weight sqrt(neg/pos), capped |
+| Checkpoint choice | mean validation average precision over all 3 labels |
+| BiLSTM | FastText 300d (frozen), vocabulary 35,500, max length 72, 96 units, Adam lr 3e-4, batch 64, up to 30 epochs, early stopping on validation PR-AUC (patience 6), 5 runs averaged (seeds 11–14 plus the first run) |
+| Blend weight (transformers) | 0.75, chosen on validation macro F1 |
+| Hybrid thresholds (HD, CV, VO) | 0.459, 0.219, 0.615 |
+| Confidence intervals | 1,000 bootstrap resamples |
+ 
+The test set was used only for final evaluation, never for choosing thresholds or the blend weight. All settings are in `config/config.yaml`.
+ 
 ## 10. Limitations
-
-The project has several limitations:
-
-1. **Class imbalance:** Calls to Violence has only 131 positive samples, making it difficult for the models to learn reliable patterns for this category.
-
-2. **Limited contextual understanding:** The system evaluates individual posts rather than complete conversations. It cannot reliably establish repetition, power imbalance, or relationships between participants.
-
-3. **Implicit language:** Sarcasm, coded expressions, indirect aggression, and quoted abusive language remain challenging to classify.
-
-4. **Dataset generalization:** The experiments primarily rely on GHC. Generalization to other platforms, languages, and dialects has not been established.
-
-5. **External evaluation constraints:** HateXplain uses a different annotation taxonomy. Its evaluation provides exploratory insights rather than directly comparable classification performance.
-
-6. **Classification errors:** The system may produce false positives for criticism, counterspeech, or discussions that quote offensive language, as well as false negatives for implicit abuse.
-
-7. **Deployment requirements:** Further evaluation is needed for inference latency, memory usage, model size, probability calibration, and computational requirements.
-
-The system should therefore be considered a decision-support tool rather than an autonomous content moderation solution. Human review should remain part of consequential moderation decisions.
-
+ 
+1. **Class imbalance:** CV has only 131 positive samples (13 in the test set), so its scores are unreliable.
+2. **Single posts only:** the system does not see conversations, so it cannot establish repetition or power imbalance.
+3. **Implicit language:** sarcasm, coded expressions, indirect aggression and quoted abusive language remain hard.
+4. **Generalization:** experiments rely mainly on GHC; other platforms, languages and dialects were not tested.
+5. **External evaluation:** HateXplain uses a different taxonomy, the BiLSTM there is a single saved run, and one model saw HateXplain during earlier fine-tuning.
+6. **Errors:** false positives for criticism, counterspeech or quoted offensive language, and false negatives for implicit abuse.
+7. **Cost not fully measured:** inference latency, memory use, model size and calibration were not evaluated. The full hybrid needs 16 trained runs.
+ 
+The system is a decision-support tool, not an autonomous moderation system. Human review should remain part of consequential decisions.
+ 
 ## 11. Team Contributions
-
-**Howaina Kamal Ahmed**
-
-Contributed to programming and implementation of the system, including testing, debugging, and technical documentation.
-
-**Hamzah Majed Hamzah**
-
-Contributed to background research, documentation, and debugging.
-
-Both team members participated in reviewing the project outcomes and preparing the manuscript under the supervision of Dr. Naila Marir.
-
+ 
+**Howaina Kamal Ahmed** – programming and implementation of the system, testing, debugging and technical documentation.
+ 
+**Hamzah Majed Hamzah** – background research, documentation and debugging.
+ 
+Both members reviewed the results and prepared the manuscript under the supervision of Dr. Naila Marir.
+ 
 ## 12. References
-
-- Kennedy, B. et al. (2022). *Gab Hate Corpus*. [Dataset](https://osf.io/edua3/)
-- Liu, Y. et al. (2019). *RoBERTa: A Robustly Optimized BERT Pretraining Approach*.
-- Caselli, T. et al. (2021). *HateBERT: Retraining BERT for Abusive Language Detection in English*.
-- Joulin, A. et al. (2017). *Bag of Tricks for Efficient Text Classification*. FastText.
-- Mathew, B. et al. (2021). *HateXplain: A Benchmark Dataset for Explainable Hate Speech Detection*.
-
+ 
+- Kennedy, B. et al. (2022). *Introducing the Gab Hate Corpus: defining and applying hate-based rhetoric to social media posts at scale.* Language Resources and Evaluation. Dataset: <https://osf.io/edua3/>
+- Liu, Y. et al. (2019). *RoBERTa: A Robustly Optimized BERT Pretraining Approach.*
+- Caselli, T. et al. (2021). *HateBERT: Retraining BERT for Abusive Language Detection in English.*
+- Antypas, D. and Camacho-Collados, J. (2023). *Robust Hate Speech Detection in Social Media: A Cross-Dataset Empirical Evaluation.* WOAH. <https://aclanthology.org/2023.woah-1.25>
+- Joulin, A. et al. (2017). *Bag of Tricks for Efficient Text Classification.* (FastText)
+- Mathew, B. et al. (2021). *HateXplain: A Benchmark Dataset for Explainable Hate Speech Detection.* AAAI.
+ 
 ## 13. AI Usage Statement
-
-Generative AI tools were used to assist with organizing and drafting portions of the project documentation and improving language and structure. All experimental results, implementation details, and references should be independently verified by the student authors.
-
+ 
+Generative AI tools (Claude, ChatGPT, Gemini) were used to help organize and draft documentation, improve language, help write and debug experiment code, and generate the 12 synthetic test posts. The student authors verified the experimental results and are responsible for all content.
+ 
 ## 14. License
-
-This repository is intended for academic and educational purposes.
-
-Dataset and pretrained model usage remains subject to their respective licenses and terms of use.
+ 
+This repository is for academic and educational purposes. Datasets and pretrained models remain subject to their own licenses and terms of use.
+ 
