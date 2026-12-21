@@ -1,0 +1,89 @@
+# CS4085 final project: multi-label cyber-bullying detection on the Gab Hate Corpus (GHC)
+# Labels (column order everywhere): HD = Human Degradation, CV = Calls to Violence, VO = Vulgar/Offensive
+
+data:
+  dataset: Gab Hate Corpus (download separately; not included in this repo)
+  labels: [HD, CV, VO]
+  cleaned_posts: 21952            # from 22,036 raw; duplicates and conflicting-label posts removed
+  split:
+    method: MultilabelStratifiedShuffleSplit
+    seed: 42
+    train: 17560
+    val: 2196
+    test: 2196
+  test_positives: {HD: 185, CV: 13, VO: 138}
+
+common_training:
+  optimizer: AdamW
+  weight_decay: 0.01
+  batch_size: 32
+  warmup_ratio: 0.10
+  grad_clip: 1.0
+  fp16: true
+  loss: weighted BCE (independent sigmoids)
+  pos_weight: sqrt(neg/pos), capped per model (see below)
+  checkpoint_selection: mean validation average precision over all 3 labels
+  hardware: Google Colab T4 GPU
+
+models:
+  M0_roberta:
+    hf_name: roberta-base
+    seeds: 3
+    epochs: 5
+    lr: 2.0e-5
+    max_len: 96
+    pos_weight_cap: 30
+  M1_twitter_roberta_hate:
+    hf_name: cardiffnlp/twitter-roberta-base-hate-latest
+    head: 2-way head replaced by 3-way head (ignore_mismatched_sizes)
+    seeds: 3
+    epochs: 5
+    lr: 2.0e-5
+    max_len: 96
+    pos_weight_cap: 30
+  hatebert:
+    hf_name: GroNLP/hateBERT
+    seeds: 5
+    epochs: 4
+    lr: 1.0e-5
+    max_len: 128
+    pos_weight_cap: 20
+  bilstm:
+    embeddings: FastText wiki.en.bin (300d, frozen)
+    labels: [HD, VO]               # CV is not predicted by the BiLSTM
+    max_words: 35500
+    max_len: 72
+    lstm_units: 96
+    spatial_dropout: 0.3
+    dropout: [0.4, 0.5]
+    dense_units: 32
+    l2: 1.0e-4
+    optimizer: Adam
+    lr: 3.0e-4
+    batch_size: 64
+    max_epochs: 30
+    early_stopping: {monitor: val PR-AUC, patience: 6}
+    pos_weight: sqrt(neg/pos), no cap
+    runs_averaged: 5               # first model + seeds 11, 12, 13, 14
+    seeds: [11, 12, 13, 14]
+    parameters: {total: 10967282, trainable: 317282, frozen: 10650000}
+
+M2_hybrid:
+  transformer_ensemble: equal-weight mean of the 3 families (RoBERTa, HateBERT, Twitter-RoBERTa-hate)
+  blend:
+    labels_blended: [HD, VO]       # CV uses transformers only
+    candidate_weights: [0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00]   # steps of 0.05
+    selected_weight_transformers: 0.75
+    selection_metric: validation macro F1 (val macro F1 = 0.4603)
+  thresholds:                       # per label, F1-optimal, tuned on validation only
+    hybrid:            {HD: 0.459, CV: 0.219, VO: 0.615}
+    transformers_only: {HD: 0.409, CV: 0.219, VO: 0.554}
+
+evaluation:
+  primary_metric: macro F1
+  also_reported: [per-label F1, precision, recall, exact match]
+  baseline_always_not_harmful_exact_match: 0.8802
+  bootstrap: {resamples: 1000, seed: 42, ci: 95%}
+  external:
+    hatexplain: {split: test, posts: 1924, max_len: 96, note: exploratory; Twitter-RoBERTa-hate was previously fine-tuned on HateXplain}
+    synthetic_posts: 12             # generated with ChatGPT
